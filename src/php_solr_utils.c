@@ -180,7 +180,7 @@ PHP_METHOD(SolrUtils, digestJsonResponse)
 
     PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
 
-    if (successful)
+    if (successful && Z_TYPE_P(return_value) == IS_OBJECT)
     {
         /* Overriding the default object handlers */
         Z_OBJ_HT_P(return_value) = &solr_object_handlers;
