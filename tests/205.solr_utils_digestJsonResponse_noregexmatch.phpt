@@ -1,5 +1,5 @@
 --TEST--
-SOLR-04: digestJsonResponse with non-object JSON (no regex match) should not crash
+SolrUtils - digestJsonResponse with non-object JSON (no regex match) should not crash
 --EXTENSIONS--
 solr
 --FILE--
