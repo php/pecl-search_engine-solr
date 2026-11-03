@@ -987,9 +987,9 @@ PHP_METHOD(SolrClient, sendUpdateStream)
 
     stream = Z_USTREAM_P(Z_REFVAL_P(request_zv));
 
-    params_zv = stream->params;
+    params_zv = &stream->params;
 
-    if (params_zv && IS_NULL != Z_TYPE_P(params_zv)) {
+    if (params_zv && IS_OBJECT == Z_TYPE_P(params_zv)) {
         solr_fetch_params_entry(params_zv, &params);
     }
 
