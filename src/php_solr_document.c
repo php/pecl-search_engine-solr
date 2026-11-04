@@ -1187,8 +1187,6 @@ PHP_METHOD(SolrDocument, merge)
 	solr_document_t *destination_document = NULL;
 	solr_document_t *source_document = NULL;
 
-	copy_ctor_func_t p_copy_ctor = (copy_ctor_func_t) field_copy_constructor;
-
 	/* The destination SolrDocument instance */
 	zval *destination_document_zval = getThis();
 
@@ -1213,6 +1211,10 @@ PHP_METHOD(SolrDocument, merge)
 		RETURN_FALSE;
 	}
 
+	if (source_document == destination_document) {
+		RETURN_TRUE;
+	}
+
 	if (zend_hash_num_elements(source_document->fields) == 0)
 	{
 		php_error_docref(NULL, E_WARNING, "Source SolrDocument has no fields. Source");
@@ -1222,7 +1224,24 @@ PHP_METHOD(SolrDocument, merge)
 
 	/* TODO child documents */
 	/* Copy the fields in the source HashTable to the destination HashTable */
-	zend_hash_merge(destination_document->fields, source_document->fields, p_copy_ctor, (int) overwrite);
+	{
+		zend_string *key;
+		solr_field_list_t *src_list;
+
+		ZEND_HASH_FOREACH_STR_KEY_PTR(source_document->fields, key, src_list) {
+			solr_field_list_t *copy = src_list;
+
+			if (key == NULL) {
+				continue;
+			}
+			if (!overwrite && zend_hash_exists(destination_document->fields, key)) {
+				continue;
+			}
+
+			field_copy_constructor_ex(&copy);                              /* copy first */
+			zend_hash_update_ptr(destination_document->fields, key, copy); /* then old one is freed */
+		} ZEND_HASH_FOREACH_END();
+	}
 
 	/* Update the field count */
 	destination_document->field_count = (uint32_t) zend_hash_num_elements(destination_document->fields);
