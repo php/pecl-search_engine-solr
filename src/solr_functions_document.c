@@ -56,10 +56,6 @@ PHP_SOLR_API void field_copy_constructor_ex(solr_field_list_t **original_field_q
 {
     solr_field_list_t *original_field_queue = *original_field_queue_ptr;
     solr_field_value_t *ptr = original_field_queue->head;
-    if (ptr == NULL)
-    {
-        return;
-    }
 
     solr_field_list_t *new_field_queue = (solr_field_list_t *) pemalloc(sizeof(solr_field_list_t), SOLR_DOCUMENT_FIELD_PERSISTENT);
 
