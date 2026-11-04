@@ -740,7 +740,7 @@ PHP_METHOD(SolrDocument, key)
 	solr_document_t *doc_entry = NULL;
 	zend_ulong num_index = 0L;
 	HashTable *doc_fields = NULL;
-	zend_string *field_name_str;
+	zend_string *field_name_str = NULL;;
 
 	if (solr_fetch_document_entry(OBJ_FOR_PROP(getThis()), &doc_entry) == FAILURE) 	{
 
@@ -749,10 +749,11 @@ PHP_METHOD(SolrDocument, key)
 
 	doc_fields = doc_entry->fields;
 
-	if (zend_hash_get_current_key(doc_fields, &field_name_str, &num_index))
+	if (zend_hash_get_current_key(doc_fields, &field_name_str, &num_index) == HASH_KEY_IS_STRING)
 	{
 	    RETURN_STR_COPY(field_name_str);
 	}
+	RETURN_NULL();
 }
 /* }}} */
 
