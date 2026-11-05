@@ -957,8 +957,8 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	xmlAttr *properties = node->properties;
 
 	solr_char_t *object_name = (solr_char_t *) node->name;
-	solr_char_t *num_found   = NULL;
-	solr_char_t *start       = NULL;
+	solr_char_t *num_found   = (solr_char_t *) "0";
+	solr_char_t *start       = (solr_char_t *) "0";
     solr_char_t *max_score   = NULL;
 
 	solr_php_encode_func_t document_encoder_functions[] = {
