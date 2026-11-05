@@ -112,7 +112,6 @@ PHP_METHOD(SolrUtils, digestXmlResponse)
 	if (!php_var_unserialize(return_value, (const unsigned char **) &raw_resp, str_end, &var_hash))
 	{
 		solr_throw_exception_ex(solr_ce_SolrException, SOLR_ERROR_1000, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1000_MSG);
-		php_error_docref(NULL, E_WARNING, "Error unserializing raw response.");
 		successful = 0;
 	}
 
