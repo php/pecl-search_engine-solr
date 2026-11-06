@@ -879,7 +879,7 @@ PHP_SOLR_API void solr_throw_solr_server_exception(solr_client_t *client,const c
     if(exceptionData->code == 0){
         solr_throw_exception_ex(solr_ce_SolrClientException, SOLR_ERROR_1010, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1010_MSG, requestType, SOLR_RESPONSE_CODE_BODY);
     }else if (exceptionData->code > 0 && exceptionData->message){
-        solr_throw_exception_ex(solr_ce_SolrServerException, exceptionData->code, SOLR_FILE_LINE_FUNC, exceptionData->message);
+    	solr_throw_exception_ex(solr_ce_SolrServerException, exceptionData->code, SOLR_FILE_LINE_FUNC, "%s", exceptionData->message);
     } else {
         php_error_docref(NULL, E_ERROR, "Unable to parse solr exception message, Internal Error" );
     }
