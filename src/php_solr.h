@@ -103,6 +103,7 @@ extern zend_class_entry *solr_ce_SolrDocumentField;
 extern zend_class_entry *solr_ce_SolrClient;
 extern zend_class_entry *solr_ce_SolrParams;
 extern zend_class_entry *solr_ce_SolrModifiableParams;
+extern zend_class_entry *solr_ce_SolrExtractRequest;
 extern zend_class_entry *solr_ce_SolrCollapseFunction;
 extern zend_class_entry *solr_ce_SolrQuery;
 extern zend_class_entry *solr_ce_SolrResponse;

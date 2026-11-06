@@ -977,7 +977,7 @@ PHP_METHOD(SolrClient, sendUpdateStream)
     solr_params_t *params = NULL;
     zend_bool success = 1;
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "z", &request_zv) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "O", &request_zv, solr_ce_SolrExtractRequest) == FAILURE) {
         return;
     }
 
@@ -985,7 +985,7 @@ PHP_METHOD(SolrClient, sendUpdateStream)
         return;
     }
 
-    stream = Z_USTREAM_P(Z_REFVAL_P(request_zv));
+    stream = Z_USTREAM_P(request_zv);
 
     params_zv = &stream->params;
 
