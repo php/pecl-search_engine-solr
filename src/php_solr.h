@@ -833,6 +833,7 @@ PHP_SOLR_API void solr_escape_query_chars(solr_string_t *sbuilder, solr_char_t *
 
 /* serialized array to serialized SolrObject */
 PHP_SOLR_API int solr_sarray_to_sobject(solr_string_t *buffer);
+PHP_SOLR_API int solr_unserialize_restricted(zval *rv, const unsigned char **p, const unsigned char *end, int allow);
 PHP_SOLR_API int solr_sobject_to_sarray(solr_string_t *buffer);
 PHP_SOLR_API void solr_response_get_response_impl(INTERNAL_FUNCTION_PARAMETERS, int return_array);
 /* }}} */
@@ -843,6 +844,7 @@ PHP_SOLR_API int  solr_solrfunc_fetch_string(zval *obj, solr_char_t *key, size_t
 PHP_SOLR_API int  solr_solrfunc_return_string(zval *obj, solr_char_t *key, size_t key_len, zval **return_value);
 PHP_SOLR_API void solr_solrfunc_to_string(solr_function_t *function, solr_string_t **dest);
 PHP_SOLR_API int solr_solrfunc_display_string(zval *obj, solr_char_t *key, size_t key_len, zval **return_value);
+
 
 #if PHP_VERSION_ID < 80000
 zend_object *solr_collapse_function_object_handler_clone(zval *object);

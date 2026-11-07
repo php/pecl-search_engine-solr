@@ -38,6 +38,11 @@
 #define SOLR_XML_RESPONSE_WRITER               "xml"
 #define SOLR_JSON_RESPONSE_WRITER              "json"
 
+/* classes solr_unserialize_restricted() may instantiate */
+#define SOLR_UNSERIALIZE_ALLOW_NONE      0
+#define SOLR_UNSERIALIZE_ALLOW_OBJECT    (1 << 0)   /* SolrObject   */
+#define SOLR_UNSERIALIZE_ALLOW_DOCUMENT  (1 << 1)   /* SolrDocument */
+
 #define SOLR_REQUEST_DEFAULT_HOST "localhost"
 #define SOLR_REQUEST_DEFAULT_PATH "solr"
 #define SOLR_REQUEST_DEFAULT_QS_DELIMITER "&"

@@ -1588,6 +1588,36 @@ PHP_SOLR_API int solr_fetch_ustream_entry(zval *objptr, solr_ustream_t **stream_
     return SUCCESS;
 }
 
+/* Unserialize with only the extension's own result classes instantiable.
+ * Any other class becomes __PHP_Incomplete_Class, as with
+ * unserialize($s, ['allowed_classes' => [...]]). */
+PHP_SOLR_API int solr_unserialize_restricted(zval *rv, const unsigned char **p, const unsigned char *end, int allow)
+{
+	php_unserialize_data_t var_hash;
+	HashTable allowed, *prev;
+	int ok;
+
+	zend_hash_init(&allowed, 2, NULL, NULL, 0);           /* empty table = no classes allowed */
+	if (allow & SOLR_UNSERIALIZE_ALLOW_OBJECT) {
+		zend_hash_str_add_empty_element(&allowed, "solrobject", sizeof("solrobject") - 1);
+	}
+	if (allow & SOLR_UNSERIALIZE_ALLOW_DOCUMENT) {
+		zend_hash_str_add_empty_element(&allowed, "solrdocument", sizeof("solrdocument") - 1);
+	}
+
+	PHP_VAR_UNSERIALIZE_INIT(var_hash);
+	prev = php_var_unserialize_get_allowed_classes(var_hash);
+	php_var_unserialize_set_allowed_classes(var_hash, &allowed);
+
+	ok = php_var_unserialize(rv, p, end, &var_hash);
+
+	php_var_unserialize_set_allowed_classes(var_hash, prev);
+	PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
+	zend_hash_destroy(&allowed);
+
+	return ok;
+}
+
 /*
  * Local variables:
  * tab-width: 4
