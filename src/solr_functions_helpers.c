@@ -488,6 +488,19 @@ static void solr_encode_object(const xmlNode *node, solr_string_t *buffer, solr_
 
 static void solr_encode_document(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode);
 
+/* Solr XML integer: optional '-', then one or more digits. */
+static zend_bool solr_is_xml_integer(const solr_char_t *s);
+
+/* Solr XML double: [-+]digits[.digits][(e|E)[-+]digits], at least one digit. */
+static zend_bool solr_is_xml_double(const solr_char_t *s);
+
+/* Write "i:<text>;" for a valid integer, otherwise "N;". */
+static void solr_append_xml_integer(solr_string_t *buffer, const solr_char_t *text);
+
+/* Write "d:<text>;" for a valid double (NaN / Infinity / -Infinity as PHP spells them), otherwise "N;". */
+static void solr_append_xml_double(solr_string_t *buffer, const solr_char_t *text);
+
+
 static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode);
 
 static void solr_encode_document_field_simple(const xmlNode *fieldNode, xmlNode *field);
@@ -951,6 +964,74 @@ static void solr_encode_document_field_complex(const xmlNode *fieldNode, xmlNode
 }
 /* }}} */
 
+/* Solr XML integer: optional '-', then one or more digits. */
+static zend_bool solr_is_xml_integer(const solr_char_t *s)
+{
+	if (*s == '-') {
+		s++;
+	}
+	return *s != '\0' && s[strspn(s, "0123456789")] == '\0';
+}
+
+/* Solr XML double: [-+]digits[.digits][(e|E)[-+]digits], at least one digit. */
+static zend_bool solr_is_xml_double(const solr_char_t *s)
+{
+	size_t digits = 0;
+
+	if (*s == '-' || *s == '+') {
+		s++;
+	}
+	while (*s >= '0' && *s <= '9') { s++; digits++; }
+	if (*s == '.') {
+		s++;
+		while (*s >= '0' && *s <= '9') { s++; digits++; }
+	}
+	if (!digits) {
+		return 0;
+	}
+	if (*s == 'e' || *s == 'E') {
+		s++;
+		if (*s == '-' || *s == '+') {
+			s++;
+		}
+		if (!(*s >= '0' && *s <= '9')) {
+			return 0;
+		}
+		while (*s >= '0' && *s <= '9') { s++; }
+	}
+	return *s == '\0';
+}
+
+/* Write "i:<text>;" for a valid integer, otherwise "N;". */
+static void solr_append_xml_integer(solr_string_t *buffer, const solr_char_t *text)
+{
+	if (!solr_is_xml_integer(text)) {
+		solr_string_append_const(buffer, "N;");
+		return;
+	}
+	solr_string_append_const(buffer, "i:");
+	solr_string_appends(buffer, (solr_char_t *) text, solr_strlen(text));
+	solr_string_appendc(buffer, ';');
+}
+
+/* Write "d:<text>;" for a valid double (NaN / Infinity / -Infinity as PHP spells them), otherwise "N;". */
+static void solr_append_xml_double(solr_string_t *buffer, const solr_char_t *text)
+{
+	if (strcmp(text, "NaN") == 0) {
+		solr_string_append_const(buffer, "d:NAN;");
+	} else if (strcmp(text, "Infinity") == 0) {
+		solr_string_append_const(buffer, "d:INF;");
+	} else if (strcmp(text, "-Infinity") == 0) {
+		solr_string_append_const(buffer, "d:-INF;");
+	} else if (solr_is_xml_double(text)) {
+		solr_string_append_const(buffer, "d:");
+		solr_string_appends(buffer, (solr_char_t *) text, solr_strlen(text));
+		solr_string_appendc(buffer, ';');
+	} else {
+		solr_string_append_const(buffer, "N;");
+	}
+}
+
 /* {{{ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode) */
 static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode)
 {
@@ -1027,9 +1108,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	solr_string_appends(buffer, "numFound", sizeof("numFound")-1);
 	solr_string_append_const(buffer, "\";");
 
-	solr_string_append_const(buffer, "i:");
-	solr_string_appends(buffer, num_found, solr_strlen(num_found));
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, num_found);
 
 	/* Writing the start property */
 	solr_string_append_const(buffer, "s:");
@@ -1038,9 +1117,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	solr_string_appends(buffer, "start", sizeof("start")-1);
 	solr_string_append_const(buffer, "\";");
 
-	solr_string_append_const(buffer, "i:");
-	solr_string_appends(buffer, start, solr_strlen(start));
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, start);
 
 	/* writing max score property */
 	if (max_score)
@@ -1051,9 +1128,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	    solr_string_appends(buffer, "maxScore", sizeof("maxScore")-1);
 	    solr_string_append_const(buffer, "\";");
 
-	    solr_string_append_const(buffer, "d:");
-	    solr_string_appends(buffer, max_score, solr_strlen(max_score));
-	    solr_string_appendc(buffer, ';');
+		solr_append_xml_double(buffer, max_score);
 	}
 
 	/* Writing the docs property */
@@ -1136,15 +1211,9 @@ static void solr_encode_int(const xmlNode *node, solr_string_t *buffer, solr_enc
 {
 	solr_char_t *data_value = (solr_char_t *) solr_xml_get_node_contents(node);
 
-	size_t data_value_len   = solr_strlen(data_value);
-
 	solr_write_variable_opener(node, buffer, enc_type, array_index);
 
-	solr_string_append_const(buffer, "i:");
-
-	solr_string_appends(buffer, data_value, data_value_len);
-
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, data_value);
 }
 /* }}} */
 
@@ -1153,19 +1222,9 @@ static void solr_encode_float(const xmlNode *node, solr_string_t *buffer, solr_e
 {
 	solr_char_t *data_value = (solr_char_t *) solr_xml_get_node_contents(node);
 
-	size_t data_value_len   = solr_strlen(data_value);
-
 	solr_write_variable_opener(node, buffer, enc_type, array_index);
 
-	solr_string_append_const(buffer, "d:");
-
-	if (strcmp(data_value, "NaN" ) == 0) {
-	    data_value = (solr_char_t *)"NAN";
-	}
-
-	solr_string_appends(buffer, data_value, data_value_len);
-
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_double(buffer, data_value);
 }
 /* }}} */
 

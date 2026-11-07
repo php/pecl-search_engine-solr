@@ -7,12 +7,9 @@ solr
 $r = SolrUtils::digestXmlResponse('<response><str name="title"><x/></str></response>');
 var_dump($r->title);
 
-try {
-    SolrUtils::digestXmlResponse('<response><int name="id"><x/></int></response>');
-} catch (SolrException $e) {
-    echo get_class($e), "\n";
-}
+$r = SolrUtils::digestXmlResponse('<response><int name="id"><x/></int></response>');
+var_dump($r->id);
 ?>
 --EXPECT--
 string(0) ""
-SolrException
+NULL
