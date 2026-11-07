@@ -76,7 +76,6 @@ PHP_METHOD(SolrUtils, digestXmlResponse)
 	solr_string_t sbuilder;
 	unsigned char *raw_resp = NULL, *str_end = NULL;
 	size_t raw_res_length = 0;
-	php_unserialize_data_t var_hash;
 	int successful = 1;
 
 	if (zend_parse_parameters(ZEND_NUM_ARGS(), "s|l", &xmlresponse, &xmlresponse_len, &parse_mode) == FAILURE) {
@@ -101,21 +100,17 @@ PHP_METHOD(SolrUtils, digestXmlResponse)
 		RETURN_NULL();
 	}
 
-	memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-
-	PHP_VAR_UNSERIALIZE_INIT(var_hash);
-
 	raw_resp = (unsigned char *) sbuilder.str;
 	raw_res_length = sbuilder.len;
 	str_end = (unsigned char *) (raw_resp + raw_res_length);
 
-	if (!php_var_unserialize(return_value, (const unsigned char **) &raw_resp, str_end, &var_hash))
+	if (!solr_unserialize_restricted(return_value, (const unsigned char **) &raw_resp, str_end,
+		SOLR_UNSERIALIZE_ALLOW_OBJECT | SOLR_UNSERIALIZE_ALLOW_DOCUMENT))
 	{
 		solr_throw_exception_ex(solr_ce_SolrException, SOLR_ERROR_1000, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1000_MSG);
 		successful = 0;
 	}
 
-	PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
 	solr_string_free(&sbuilder);
 
 	if (successful)
