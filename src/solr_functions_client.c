@@ -677,140 +677,104 @@ PHP_SOLR_API int solr_get_xml_error(solr_string_t buffer, solr_exception_t *exce
 /* {{{ PHP_SOLR_API int hydrate_error_zval(zval *response, solr_exception_t *exceptionData) */
 PHP_SOLR_API int hydrate_error_zval(zval *response, solr_exception_t *exceptionData)
 {
-    zval *error_p;
+	zval *error_p, *msg_zv_p, *code_zv_p;
 
-    zval *msg_zv_p=(zval *) NULL, *code_zv_p = (zval *) NULL;
-    zend_string *msg_key_str = zend_string_init("msg", sizeof("msg")-1, 1);
-    zend_string *code_key_str = zend_string_init("code", sizeof("code")-1, 1);
-    zend_string *error_key_str = zend_string_init("error", sizeof("error")-1, 1);
-    zend_string *trace_key_str = zend_string_init("trace", sizeof("trace")-1, 1);
-    int return_code = 0;
+	if (Z_TYPE_P(response) != IS_ARRAY
+		|| (error_p = zend_hash_str_find(Z_ARRVAL_P(response), "error", sizeof("error") - 1)) == NULL
+		|| Z_TYPE_P(error_p) != IS_ARRAY)
+	{
+		php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response", "error element");
+		return 1;
+	}
 
-    if ( (error_p = zend_hash_find( Z_ARRVAL_P(response), error_key_str)) != NULL)
-    {
-        if (zend_hash_exists(HASH_OF(error_p), msg_key_str))
-        {
-            if ((msg_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), msg_key_str)) != NULL)
-            {
-                exceptionData->message = (solr_char_t *)estrdup(Z_STRVAL(*msg_zv_p));
-            } else {
-                php_error_docref(NULL, E_NOTICE, "Undefined variable: %s", "msg");
-                return_code = 1;
-                goto solr_error_func_return_end;
-            }
-        } else if (zend_hash_exists(HASH_OF(error_p), trace_key_str)) {
-            if ((msg_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), trace_key_str)) != NULL)
-            {
-                exceptionData->message = (solr_char_t *)estrdup(Z_STRVAL(*msg_zv_p));
-            } else {
-                php_error_docref(NULL, E_NOTICE, "Undefined variable: %s", "trace");
-                return_code = 1;
-                goto solr_error_func_return_end;
-            }
-        } else{
-            php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response zval", "message or trace" );
-            return_code = 1;
-            goto solr_error_func_return_end;
-        }
+	msg_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "msg", sizeof("msg") - 1);
 
-        if ((code_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), code_key_str)) != NULL)
-        {
-            exceptionData->code = (int)Z_LVAL_P(code_zv_p);
-        } else {
-            php_error_docref(NULL, E_NOTICE, "Unable to find element with key %s in error response zval","code" );
-            return_code = 1;
-            goto solr_error_func_return_end;
-        }
-    } else {
-        php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response", "error element" );
-        return_code = 1;
-        goto solr_error_func_return_end;
-    }
-solr_error_func_return_end:
-    zend_string_release(msg_key_str);
-    zend_string_release(code_key_str);
-    zend_string_release(error_key_str);
-    zend_string_release(trace_key_str);
+	if (msg_zv_p == NULL || Z_TYPE_P(msg_zv_p) != IS_STRING)
+	{
+		msg_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "trace", sizeof("trace") - 1);
+	}
 
-    return return_code;
+	if (msg_zv_p == NULL || Z_TYPE_P(msg_zv_p) != IS_STRING)
+	{
+		php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response zval", "message or trace");
+		return 1;
+	}
+
+	exceptionData->message = (solr_char_t *) estrdup(Z_STRVAL_P(msg_zv_p));
+
+	code_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "code", sizeof("code") - 1);
+
+	if (code_zv_p == NULL || Z_TYPE_P(code_zv_p) != IS_LONG)
+	{
+		php_error_docref(NULL, E_NOTICE, "Unable to find element with key %s in error response zval", "code");
+		return 1;
+	}
+
+	exceptionData->code = (int) Z_LVAL_P(code_zv_p);
+
+	return 0;
 }
 /* }}} */
 
 /* {{{ PHP_SOLR_API int solr_get_json_error(solr_string_t buffer, solr_exception_t *exceptionData) */
 PHP_SOLR_API int solr_get_json_error(solr_string_t buffer, solr_exception_t *exceptionData)
 {
-    zval json_response;
-    zval *error_p;
-    zval *msg_zv_p=(zval *)NULL,*code_zv_p=(zval *)NULL;
+	zval json_response;
+	zval *error_p, *code_zv_p, *msg_zv_p;
+	int return_code = 0;
 
-    HashTable *errorHashTable;
+	php_json_decode(&json_response, (char *) buffer.str, buffer.len, 1, 1024L);
 
-    char * key = "error";
-    long nSize = 1000;
-    int return_code = 0;
+	/* the body must decode to a JSON object */
+	if (Z_TYPE(json_response) != IS_ARRAY)
+	{
+		php_error_docref(NULL, E_WARNING, "Unable to parse Solr Server Error Response. JSON serialization error");
+		zval_ptr_dtor(&json_response);
+		return 1;
+	}
 
-    zend_string *msg_key_str = zend_string_init("msg", sizeof("msg")-1, 1);
-    zend_string *code_key_str = zend_string_init("code", sizeof("code")-1, 1);
-    zend_string *error_key_str = zend_string_init("error", sizeof("error")-1, 1);
-    zend_string *trace_key_str = zend_string_init("trace", sizeof("trace")-1, 1);
+	error_p = zend_hash_str_find(Z_ARRVAL(json_response), "error", sizeof("error") - 1);
 
-    php_json_decode(&json_response, (char *) buffer.str, buffer.len, 1, 1024L);
+	if (error_p == NULL || Z_TYPE_P(error_p) != IS_ARRAY)
+	{
+		php_error_docref(NULL, E_NOTICE, "Undefined variable: %s", "error");
+		goto solr_error_func_return_end;
+	}
 
-    if (Z_TYPE(json_response) == IS_NULL)
-    {
-        zval_ptr_dtor(&json_response);
-        php_error_docref(NULL, E_WARNING, "Unable to parse Solr Server Error Response. JSON serialization error");
-        zend_string_release(msg_key_str);
-        zend_string_release(code_key_str);
-        zend_string_release(error_key_str);
-        zend_string_release(trace_key_str);
-        return 1;
-    }
+	code_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "code", sizeof("code") - 1);
 
-    ALLOC_HASHTABLE(errorHashTable);
-    zend_hash_init(errorHashTable, nSize, NULL, NULL, 0);
+	if (code_zv_p != NULL && Z_TYPE_P(code_zv_p) == IS_LONG)
+	{
+		exceptionData->code = (int) Z_LVAL_P(code_zv_p);
+	} else {
+		php_error_docref(NULL, E_NOTICE, "Unable to find %s in json error response", "code");
+	}
 
-    if ( (error_p = zend_hash_find( Z_ARRVAL(json_response), error_key_str)) != NULL)
-    {
-        if ((code_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), code_key_str)) != NULL)
-        {
-            exceptionData->code = (int)Z_LVAL_P(code_zv_p);
-        } else {
-            php_error_docref(NULL, E_NOTICE, "Unable to find %s in json error response","code" );
-        }
-        if (zend_hash_exists(HASH_OF(error_p), msg_key_str))
-        {
-            if ((msg_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), msg_key_str)) != NULL)
-            {
-                exceptionData->message = (solr_char_t *)estrdup(Z_STRVAL_P(msg_zv_p));
-            }
-        } else if (!exceptionData->message && zend_hash_exists(HASH_OF(error_p), trace_key_str)) {
-            if ((msg_zv_p = zend_hash_find(Z_ARRVAL_P(error_p), trace_key_str)) != NULL)
-            {
-                exceptionData->message = (solr_char_t *)estrdup(Z_STRVAL_P(msg_zv_p));
-            } else {
-                php_error_docref(NULL, E_NOTICE, "Undefined variable: %s","trace" );
-            }
-        } else {
-            php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response zval","message" );
-            return_code = 1;
-            goto solr_error_func_return_end;
-        }
+	/* prefer "msg", fall back to "trace"; both must be strings */
+	msg_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "msg", sizeof("msg") - 1);
 
-    }else{
-        php_error_docref(NULL, E_NOTICE, "Undefined variable: %s",key );
-    }
-solr_error_func_return_end:
-    zend_string_release(msg_key_str);
-    zend_string_release(code_key_str);
-    zend_string_release(error_key_str);
-    zend_string_release(trace_key_str);
-    zval_ptr_dtor(&json_response);
-    zend_hash_destroy(errorHashTable);
-    FREE_HASHTABLE(errorHashTable);
-    return return_code;
+	if (msg_zv_p == NULL || Z_TYPE_P(msg_zv_p) != IS_STRING)
+	{
+		msg_zv_p = zend_hash_str_find(Z_ARRVAL_P(error_p), "trace", sizeof("trace") - 1);
+	}
+
+	if (msg_zv_p != NULL && Z_TYPE_P(msg_zv_p) == IS_STRING)
+	{
+		if (!exceptionData->message) {
+			exceptionData->message = (solr_char_t *) estrdup(Z_STRVAL_P(msg_zv_p));
+		}
+	} else {
+		php_error_docref(NULL, E_NOTICE, "Unable to find %s in error response zval", "message");
+		return_code = 1;
+	}
+
+	solr_error_func_return_end:
+		zval_ptr_dtor(&json_response);
+	return return_code;
 }
 /* }}} */
+
+
 
 /* {{{ PHP_SOLR_API int solr_get_phpnative_error(solr_string_t buffer, solr_exception_t *exceptionData) */
 PHP_SOLR_API int solr_get_phpnative_error(solr_string_t buffer, solr_exception_t *exceptionData)
