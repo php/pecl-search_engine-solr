@@ -760,6 +760,10 @@ PHP_SOLR_API int solr_get_json_error(solr_string_t buffer, solr_exception_t *exc
     {
         zval_ptr_dtor(&json_response);
         php_error_docref(NULL, E_WARNING, "Unable to parse Solr Server Error Response. JSON serialization error");
+        zend_string_release(msg_key_str);
+        zend_string_release(code_key_str);
+        zend_string_release(error_key_str);
+        zend_string_release(trace_key_str);
         return 1;
     }
 
