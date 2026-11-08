@@ -619,6 +619,7 @@ PHP_SOLR_API int solr_get_xml_error(solr_string_t buffer, solr_exception_t *exce
     xmlXPathObject *xpathObject = NULL;
     xmlChar *xpathExpression = (unsigned char *)"/response/lst[@name='error']";
     xmlNode * nodeCurser;
+	const char *msg = NULL, *trace = NULL;
     const unsigned char * nodePropName = (const unsigned char *)"name";
     if (!doc)
     {
@@ -639,32 +640,47 @@ PHP_SOLR_API int solr_get_xml_error(solr_string_t buffer, solr_exception_t *exce
     xpathObject = xmlXPathEvalExpression(xpathExpression, xpathContext);
     if(xpathObject == NULL){
         php_error_docref(NULL, E_WARNING, "Error evaluating xml xpath expression");
+    	xmlXPathFreeContext(xpathContext);
         xmlFreeDoc(doc);
         return 1;
     }
-    if(!xpathObject->nodesetval){
+    if(xmlXPathNodeSetIsEmpty(xpathObject->nodesetval)){
         php_error_docref(NULL, E_WARNING, "Xpath Error: no elements found");
         xmlXPathFreeObject(xpathObject);
+    	xmlXPathFreeContext(xpathContext);
         xmlFreeDoc(doc);
         return 1;
     }
     nodeCurser = xpathObject->nodesetval->nodeTab[0]->children;
 
-    while (nodeCurser != NULL)
-    {
-        if (xmlHasProp(nodeCurser, nodePropName))
-        {
-            if (strcmp((const char *)xmlGetProp(nodeCurser,nodePropName), (const char *)"msg") == 0)
-            {
-                exceptionData->message = (solr_char_t *)estrdup((const char *)nodeCurser->children->content);
-            } else if(strcmp((const char *)xmlGetProp(nodeCurser,nodePropName),"code") == 0) {
-                exceptionData->code = atoi((const char *)nodeCurser->children->content);
-            } else if(strcmp( (const char *)xmlGetProp(nodeCurser, nodePropName), (const char *) "trace") == 0) {
-                exceptionData->message = (solr_char_t *)estrdup((const char *)nodeCurser->children->content);
-            }
-        }
-        nodeCurser = nodeCurser->next;
-    }
+	while (nodeCurser != NULL)
+	{
+		xmlChar *name = xmlGetProp(nodeCurser, nodePropName);
+		const char *text = nodeCurser->children ? (const char *) nodeCurser->children->content : NULL;
+
+		if (name != NULL && text != NULL) {
+			if (strcmp((const char *) name, "msg") == 0) {
+				msg = text;
+			} else if (strcmp((const char *) name, "trace") == 0) {
+				trace = text;
+			} else if (strcmp((const char *) name, "code") == 0) {
+				exceptionData->code = atoi(text);
+			}
+		}
+
+		if (name != NULL) {
+			xmlFree(name);
+		}
+
+		nodeCurser = nodeCurser->next;
+	}
+
+	/* msg is the error message; trace is only a fallback */
+	if (msg != NULL) {
+		exceptionData->message = (solr_char_t *) estrdup(msg);
+	} else if (trace != NULL) {
+		exceptionData->message = (solr_char_t *) estrdup(trace);
+	}
 
     xmlXPathFreeObject(xpathObject);
     xmlXPathFreeContext(xpathContext);
