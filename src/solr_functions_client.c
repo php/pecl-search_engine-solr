@@ -840,6 +840,7 @@ PHP_SOLR_API void solr_throw_solr_server_exception(solr_client_t *client,const c
         {
             /* fallback to normal exception */
             solr_throw_exception_ex(solr_ce_SolrClientException, SOLR_ERROR_1010, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1010_MSG, requestType, SOLR_RESPONSE_CODE_BODY);
+            efree(exceptionData);
             return;
         }
     }
