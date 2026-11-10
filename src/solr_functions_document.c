@@ -174,10 +174,10 @@ PHP_SOLR_API solr_document_t *solr_init_document(long int document_index)
 
     /* Let's check one more time before insert into the HashTable */
     if (zend_hash_index_exists(SOLR_GLOBAL(documents), document_index)) {
-        /* todo call dtor ? */
         pefree(doc_entry->fields, SOLR_DOCUMENT_FIELD_PERSISTENT);
 
         pefree(doc_entry->children, SOLR_DOCUMENT_FIELD_PERSISTENT);
+        pefree(doc_entry, SOLR_DOCUMENT_PERSISTENT);
         return NULL;
     }
 
