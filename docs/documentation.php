@@ -18,10 +18,10 @@
 */
 
 define('SOLR_MAJOR_VERSION', 2);
-define('SOLR_MINOR_VERSION', 9);
-define('SOLR_PATCH_VERSION', 3);
+define('SOLR_MINOR_VERSION', 10);
+define('SOLR_PATCH_VERSION', 0);
 
-define('SOLR_EXTENSION_VERSION', '2.9.3');
+define('SOLR_EXTENSION_VERSION', '2.10.0');
 
 /**
  * Returns the current version of the Apache Solr extension
