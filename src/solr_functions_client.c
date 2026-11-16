@@ -797,18 +797,15 @@ PHP_SOLR_API int solr_get_phpnative_error(solr_string_t buffer, solr_exception_t
 {
 
     zval *response_obj;
-    php_unserialize_data_t var_hash;
     const unsigned char * raw_resp = (const unsigned char *) buffer.str;
     const unsigned char * str_end = (const unsigned char *) (buffer.str + buffer.len);
 
     ALLOC_INIT_ZVAL(response_obj);
-    PHP_VAR_UNSERIALIZE_INIT(var_hash);
 
-    if(!php_var_unserialize(response_obj, &raw_resp, str_end, &var_hash)) {
+    if(!solr_unserialize_restricted(response_obj, &raw_resp, str_end, SOLR_UNSERIALIZE_ALLOW_DOCUMENT)) {
         /* There is a known issue, that solr responses will not always be
          * with the dictated response format, as jetty or tomcat may return errors in their format
          */
-        PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
         zval_ptr_dtor(response_obj);
 #ifdef PHP_7
     efree(response_obj);
@@ -816,7 +813,6 @@ PHP_SOLR_API int solr_get_phpnative_error(solr_string_t buffer, solr_exception_t
         return 1;
     }
     hydrate_error_zval(response_obj, exceptionData);
-    PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
     zval_ptr_dtor(response_obj);
 #ifdef PHP_7
     efree(response_obj);
