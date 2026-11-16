@@ -296,9 +296,6 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
     xmlChar *hash, *xp_expression;
     int num_nodes = 0, idx = 0;
 
-    /* unserialize vars */
-    php_unserialize_data_t var_hash;
-
     zval solr_doc_zv;
 
     xp_expression = (xmlChar *)"/solr_document/child_docs/dochash";
@@ -317,13 +314,10 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
             unsigned char *sdoc_copy, *str_end;
             hash = result->nodeTab[idx]->children->content;
             sdoc_str = (zend_string *)php_base64_decode((const unsigned char*)hash, strlen((char *)hash));
-            memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-            PHP_VAR_UNSERIALIZE_INIT(var_hash);
             sdoc_copy = (unsigned char *)sdoc_str->val;
             str_end = (unsigned char *) (sdoc_copy + strlen((const char *)sdoc_copy));
 
-            if (!php_var_unserialize(&solr_doc_zv, (const unsigned char **)&sdoc_copy, str_end, &var_hash)){
-                PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
+            if (!solr_unserialize_restricted(&solr_doc_zv, (const unsigned char **)&sdoc_copy, str_end, SOLR_UNSERIALIZE_ALLOW_DOCUMENT)){
                 php_error_docref(NULL, E_ERROR, "Unable to unserialize child document");
 
                 xmlXPathFreeContext(xp_ctx);
@@ -332,11 +326,20 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
                 return FAILURE;
             }
             zend_string_release(sdoc_str);
+
+            /* only a SolrDocument can be a child document */
+            if (Z_TYPE(solr_doc_zv) != IS_OBJECT
+                || !instanceof_function(Z_OBJCE(solr_doc_zv), solr_ce_SolrDocument)) {
+                php_error_docref(NULL, E_WARNING, "Skipping a child document that is not a SolrDocument");
+                zval_ptr_dtor(&solr_doc_zv);
+                continue;
+			}
+
+
             if (zend_hash_next_index_insert(doc_entry->children, &solr_doc_zv) == NULL)
             {
                 php_error_docref(NULL, E_ERROR, "Unable to add child document to parent document post-unserialize");
             }
-            PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
         }
     }
     xmlXPathFreeContext(xp_ctx);
