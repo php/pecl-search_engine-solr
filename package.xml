@@ -36,7 +36,7 @@ https://github.com/php/pecl-search_engine-solr
     <email>biggi@stefna.is</email>
     <active>yes</active>
   </lead>
-  <date>2026-11-15</date>
+  <date>2026-11-18</date>
   <version>
     <release>2.10.0</release>
     <api>2.10.0</api>
@@ -350,6 +350,8 @@ https://github.com/php/pecl-search_engine-solr
         <file role="test" name="220.solrutils_digestxmlresponse_number_validation.phpt" />
         <file role="test" name="221.solrclient_json_error_malformed.phpt" />
         <file role="test" name="222.solrclient_xml_error_response.phpt" />
+        <file role="test" name="223.solrclient_phps_error_unserialize_classes.phpt" />
+        <file role="test" name="224.solrdocument_unserialize_child_classes.phpt" />
         <file role="test" name="bug_59511_error.phpt" />
         <file role="test" name="bug_61836_error.phpt" />
         <file role="test" name="bug_67394.phpt" />
@@ -369,6 +371,7 @@ https://github.com/php/pecl-search_engine-solr
           <file role="test" name="bug67394.xml" />
           <file role="test" name="extract_file.1.pdf" />
           <file role="test" name="json_error_malformed_response.php" />
+          <file role="test" name="phps_error_object_response.php" />
           <file role="test" name="phps_object_response.php" />
           <file role="test" name="response_xml.1.xml" />
           <file role="test" name="response_xml.2.xml" />
@@ -464,7 +467,7 @@ https://github.com/php/pecl-search_engine-solr
         <release>stable</release>
         <api>stable</api>
       </stability>
-      <date>2026-11-15</date>
+      <date>2026-11-18</date>
       <license uri="http://www.php.net/license">PHP License</license>
       <notes>
         <![CDATA[
