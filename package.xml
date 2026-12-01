@@ -36,7 +36,7 @@ https://github.com/php/pecl-search_engine-solr
     <email>biggi@stefna.is</email>
     <active>yes</active>
   </lead>
-  <date>2026-11-18</date>
+  <date>2026-12-01</date>
   <version>
     <release>2.10.0</release>
     <api>2.10.0</api>
@@ -50,8 +50,23 @@ https://github.com/php/pecl-search_engine-solr
   <!-- Notes for the latest release -->
   <notes>
 		<![CDATA[
+Recommended update for all users: includes important security and stability fixes.
+
+Features:
 - Support PHP 8.6
-- Fix memory-safety issues: use-after-free, type confusion, out-of-bounds read, NULL dereferences
+
+Security & Hardening:
+- Restrict class instantiation when deserializing phps and XML responses and error bodies
+- Validate numeric values in XML response parsing before serialization
+- Safely format server-supplied messages when throwing SolrServerException
+- Enforce stricter runtime type validation across query, dismax, collapse, and extract APIs
+
+Stability & Bug Fixes:
+- Fix multiple memory safety issues and potential crashes in document merging, JSON/XML response parsing, parameter handling, and SolrObject access
+- Fix crashes when parsing malformed or non-Solr XML and JSON error responses
+- Fix memory leaks in XML/JSON error handling and internal document/helper routines
+- Prefer the error message over the stack trace when both are returned in XML server errors
+- Pass object and array arguments by value instead of by reference where mutation is not needed
 ]]>
   </notes>
 
@@ -467,12 +482,27 @@ https://github.com/php/pecl-search_engine-solr
         <release>stable</release>
         <api>stable</api>
       </stability>
-      <date>2026-11-18</date>
+      <date>2026-12-01</date>
       <license uri="http://www.php.net/license">PHP License</license>
       <notes>
         <![CDATA[
+Recommended update for all users: includes important security and stability fixes.
+
+Features:
 - Support PHP 8.6
-- Fix memory-safety issues: use-after-free, type confusion, out-of-bounds read, NULL dereferences
+
+Security & Hardening:
+- Restrict class instantiation when deserializing phps and XML responses and error bodies
+- Validate numeric values in XML response parsing before serialization
+- Safely format server-supplied messages when throwing SolrServerException
+- Enforce stricter runtime type validation across query, dismax, collapse, and extract APIs
+
+Stability & Bug Fixes:
+- Fix multiple memory safety issues and potential crashes in document merging, JSON/XML response parsing, parameter handling, and SolrObject access
+- Fix crashes when parsing malformed or non-Solr XML and JSON error responses
+- Fix memory leaks in XML/JSON error handling and internal document/helper routines
+- Prefer the error message over the stack trace when both are returned in XML server errors
+- Pass object and array arguments by value instead of by reference where mutation is not needed
 
 ]]>
       </notes>
