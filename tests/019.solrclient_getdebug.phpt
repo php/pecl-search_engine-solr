@@ -36,7 +36,9 @@ foreach ( $lines as $line) {
 		0 === strpos($line, 'Curl_http_done') ||
 		0 === strpos($line, 'Request completely sent off') ||
 		0 === strpos($line, 'using HTTP/1.x') ||
-		0 === strpos($line, 'processing:')
+		0 === strpos($line, 'processing:') ||
+		0 === strpos($line, 'Connected to') ||
+		0 === strpos($line, 'Established connection to')
 		) {
 		$print = false;
 	} else {
@@ -52,7 +54,6 @@ foreach ( $lines as $line) {
 Accept-Charset: utf-8
 Accept: */*
 Authorization: Basic %s
-Connected to %s
 Connection #0 to host %s left intact
 Connection: keep-alive
 Content-Length: 0
