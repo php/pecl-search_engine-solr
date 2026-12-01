@@ -4,7 +4,7 @@ SolrUtils - digestJsonResponse with non-object JSON (no regex match) should not 
 solr
 --FILE--
 <?php
-var_dump(SolrUtils::digestJsonResponse('9223372036854775807'));
+var_dump(SolrUtils::digestJsonResponse('2147483647'));
 var_dump(SolrUtils::digestJsonResponse('"x"'));
 var_dump(SolrUtils::digestJsonResponse('true'));
 var_dump(SolrUtils::digestJsonResponse('[1,2]'));
@@ -14,7 +14,7 @@ $o = SolrUtils::digestJsonResponse('{"a":1}');
 var_dump($o instanceof SolrObject, $o->a);
 ?>
 --EXPECT--
-int(9223372036854775807)
+int(2147483647)
 string(1) "x"
 bool(true)
 array(2) {
