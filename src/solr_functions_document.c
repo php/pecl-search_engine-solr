@@ -56,10 +56,6 @@ PHP_SOLR_API void field_copy_constructor_ex(solr_field_list_t **original_field_q
 {
     solr_field_list_t *original_field_queue = *original_field_queue_ptr;
     solr_field_value_t *ptr = original_field_queue->head;
-    if (ptr == NULL)
-    {
-        return;
-    }
 
     solr_field_list_t *new_field_queue = (solr_field_list_t *) pemalloc(sizeof(solr_field_list_t), SOLR_DOCUMENT_FIELD_PERSISTENT);
 
@@ -178,10 +174,10 @@ PHP_SOLR_API solr_document_t *solr_init_document(long int document_index)
 
     /* Let's check one more time before insert into the HashTable */
     if (zend_hash_index_exists(SOLR_GLOBAL(documents), document_index)) {
-        /* todo call dtor ? */
         pefree(doc_entry->fields, SOLR_DOCUMENT_FIELD_PERSISTENT);
 
         pefree(doc_entry->children, SOLR_DOCUMENT_FIELD_PERSISTENT);
+        pefree(doc_entry, SOLR_DOCUMENT_PERSISTENT);
         return NULL;
     }
 

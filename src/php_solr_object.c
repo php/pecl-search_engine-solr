@@ -179,6 +179,10 @@ PHP_METHOD(SolrObject, __isset)
 
 	zobject = Z_OBJ_P(getThis());
 
+	if (!zobject->properties) {
+		RETURN_FALSE;
+	}
+
 	value = zend_hash_str_find(zobject->properties, name, name_len);
 
 	if (value)
@@ -251,6 +255,10 @@ PHP_METHOD(SolrObject, offsetGet)
 	if (zend_parse_parameters(ZEND_NUM_ARGS(), "s", &name, &name_len) == FAILURE) {
 
 		RETURN_FALSE;
+	}
+
+	if (!properties) {
+		RETURN_NULL();
 	}
 
 	if ((property_value = zend_hash_str_find(properties, name, name_len)) != NULL)

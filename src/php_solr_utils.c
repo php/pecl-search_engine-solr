@@ -76,7 +76,6 @@ PHP_METHOD(SolrUtils, digestXmlResponse)
 	solr_string_t sbuilder;
 	unsigned char *raw_resp = NULL, *str_end = NULL;
 	size_t raw_res_length = 0;
-	php_unserialize_data_t var_hash;
 	int successful = 1;
 
 	if (zend_parse_parameters(ZEND_NUM_ARGS(), "s|l", &xmlresponse, &xmlresponse_len, &parse_mode) == FAILURE) {
@@ -101,22 +100,17 @@ PHP_METHOD(SolrUtils, digestXmlResponse)
 		RETURN_NULL();
 	}
 
-	memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-
-	PHP_VAR_UNSERIALIZE_INIT(var_hash);
-
 	raw_resp = (unsigned char *) sbuilder.str;
 	raw_res_length = sbuilder.len;
 	str_end = (unsigned char *) (raw_resp + raw_res_length);
 
-	if (!php_var_unserialize(return_value, (const unsigned char **) &raw_resp, str_end, &var_hash))
+	if (!solr_unserialize_restricted(return_value, (const unsigned char **) &raw_resp, str_end,
+		SOLR_UNSERIALIZE_ALLOW_OBJECT | SOLR_UNSERIALIZE_ALLOW_DOCUMENT))
 	{
 		solr_throw_exception_ex(solr_ce_SolrException, SOLR_ERROR_1000, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1000_MSG);
-		php_error_docref(NULL, E_WARNING, "Error unserializing raw response.");
 		successful = 0;
 	}
 
-	PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
 	solr_string_free(&sbuilder);
 
 	if (successful)
@@ -136,7 +130,6 @@ PHP_METHOD(SolrUtils, digestJsonResponse)
     unsigned char *raw_resp = NULL, *str_end = NULL;
 
     solr_string_t buffer;
-    php_unserialize_data_t var_hash;
     COMPAT_ARG_SIZE_T raw_res_length;
     int successful = 1;
     int json_translation_result;
@@ -144,7 +137,6 @@ PHP_METHOD(SolrUtils, digestJsonResponse)
 
         RETURN_FALSE;
     }
-
 
     memset(&buffer, 0, sizeof(solr_string_t));
 
@@ -160,16 +152,11 @@ PHP_METHOD(SolrUtils, digestJsonResponse)
     }
 
 
-    memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-
-
-    PHP_VAR_UNSERIALIZE_INIT(var_hash);
-
     raw_resp = (unsigned char *) buffer.str;
     raw_res_length = buffer.len;
     str_end = (unsigned char *) (raw_resp + raw_res_length);
 
-    if (!php_var_unserialize(return_value, (const unsigned char **)&raw_resp, str_end, &var_hash)) {
+    if (!solr_unserialize_restricted(return_value, (const unsigned char **)&raw_resp, str_end, SOLR_UNSERIALIZE_ALLOW_OBJECT)) {
         solr_throw_exception_ex(solr_ce_SolrException, SOLR_ERROR_1000, SOLR_FILE_LINE_FUNC, SOLR_ERROR_1000_MSG);
 
         php_error_docref(NULL, E_WARNING, "Error unserializing raw response.");
@@ -178,9 +165,7 @@ PHP_METHOD(SolrUtils, digestJsonResponse)
     }
     solr_string_free(&buffer);
 
-    PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
-
-    if (successful)
+    if (successful && Z_TYPE_P(return_value) == IS_OBJECT)
     {
         /* Overriding the default object handlers */
         Z_OBJ_HT_P(return_value) = &solr_object_handlers;

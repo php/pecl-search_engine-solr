@@ -26,8 +26,7 @@ extern HashTable *ustreams;
     do { \
         object_init_ex(return_value, solr_ce_SolrExtractRequest); \
         stream_entry = Z_USTREAM_P(return_value); \
-        stream_entry->params = Z_REFVAL_P(params); \
-        Z_ADDREF_P(stream_entry->params); \
+        ZVAL_COPY(&stream_entry->params, params); \
     } while(0); \
 }
 
@@ -54,11 +53,10 @@ static void solr_extract_free_object_handler(zend_object *obj)
     solr_string_free(&(intern->content_info->stream_info.binary_content));
     solr_string_free(&(intern->content_info->stream_info.mime_type));
 
-    Z_DELREF_P(intern->params);
+    zval_ptr_dtor(&intern->params);
 
     efree(intern->content_info);
     zend_object_std_dtor(obj);
-    efree(intern);
 }
 
 zend_object *solr_extract_create_object_handler(zend_class_entry *ce)
@@ -102,10 +100,11 @@ PHP_METHOD(SolrExtractRequest, createFromFile)
 
     zend_replace_error_handling(EH_THROW, solr_ce_SolrIllegalArgumentException, &error_handling);
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "sz", &filename, &filename_length, &params) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "sO", &filename, &filename_length, &params, solr_ce_SolrModifiableParams) == FAILURE) {
         zend_restore_error_handling(&error_handling);
         return;
     }
+	zend_restore_error_handling(&error_handling);
 
     SOLR_EXTRACT_OBJ_CTOR();
 
@@ -125,11 +124,11 @@ PHP_METHOD(SolrExtractRequest, createFromStream)
     zend_error_handling error_handling;
 
     zend_replace_error_handling(EH_THROW, solr_ce_SolrIllegalArgumentException, &error_handling);
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "ssz", &content, &content_length, &content_type, &content_type_length, &params) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "ssO", &content, &content_length, &content_type, &content_type_length, &params, solr_ce_SolrModifiableParams) == FAILURE) {
         zend_restore_error_handling(&error_handling);
         return;
     }
-
+	zend_restore_error_handling(&error_handling);
     SOLR_EXTRACT_OBJ_CTOR();
 
     stream_entry->content_type = SOLR_EXTRACT_CONTENT_STREAM;

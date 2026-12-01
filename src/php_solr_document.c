@@ -296,9 +296,6 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
     xmlChar *hash, *xp_expression;
     int num_nodes = 0, idx = 0;
 
-    /* unserialize vars */
-    php_unserialize_data_t var_hash;
-
     zval solr_doc_zv;
 
     xp_expression = (xmlChar *)"/solr_document/child_docs/dochash";
@@ -317,13 +314,10 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
             unsigned char *sdoc_copy, *str_end;
             hash = result->nodeTab[idx]->children->content;
             sdoc_str = (zend_string *)php_base64_decode((const unsigned char*)hash, strlen((char *)hash));
-            memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-            PHP_VAR_UNSERIALIZE_INIT(var_hash);
             sdoc_copy = (unsigned char *)sdoc_str->val;
             str_end = (unsigned char *) (sdoc_copy + strlen((const char *)sdoc_copy));
 
-            if (!php_var_unserialize(&solr_doc_zv, (const unsigned char **)&sdoc_copy, str_end, &var_hash)){
-                PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
+            if (!solr_unserialize_restricted(&solr_doc_zv, (const unsigned char **)&sdoc_copy, str_end, SOLR_UNSERIALIZE_ALLOW_DOCUMENT)){
                 php_error_docref(NULL, E_ERROR, "Unable to unserialize child document");
 
                 xmlXPathFreeContext(xp_ctx);
@@ -332,11 +326,20 @@ static int solr_unserialize_child_documents(xmlDoc *doc, solr_document_t *doc_en
                 return FAILURE;
             }
             zend_string_release(sdoc_str);
+
+            /* only a SolrDocument can be a child document */
+            if (Z_TYPE(solr_doc_zv) != IS_OBJECT
+                || !instanceof_function(Z_OBJCE(solr_doc_zv), solr_ce_SolrDocument)) {
+                php_error_docref(NULL, E_WARNING, "Skipping a child document that is not a SolrDocument");
+                zval_ptr_dtor(&solr_doc_zv);
+                continue;
+			}
+
+
             if (zend_hash_next_index_insert(doc_entry->children, &solr_doc_zv) == NULL)
             {
                 php_error_docref(NULL, E_ERROR, "Unable to add child document to parent document post-unserialize");
             }
-            PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
         }
     }
     xmlXPathFreeContext(xp_ctx);
@@ -740,7 +743,7 @@ PHP_METHOD(SolrDocument, key)
 	solr_document_t *doc_entry = NULL;
 	zend_ulong num_index = 0L;
 	HashTable *doc_fields = NULL;
-	zend_string *field_name_str;
+	zend_string *field_name_str = NULL;;
 
 	if (solr_fetch_document_entry(OBJ_FOR_PROP(getThis()), &doc_entry) == FAILURE) 	{
 
@@ -749,10 +752,11 @@ PHP_METHOD(SolrDocument, key)
 
 	doc_fields = doc_entry->fields;
 
-	if (zend_hash_get_current_key(doc_fields, &field_name_str, &num_index))
+	if (zend_hash_get_current_key(doc_fields, &field_name_str, &num_index) == HASH_KEY_IS_STRING)
 	{
 	    RETURN_STR_COPY(field_name_str);
 	}
+	RETURN_NULL();
 }
 /* }}} */
 
@@ -1187,8 +1191,6 @@ PHP_METHOD(SolrDocument, merge)
 	solr_document_t *destination_document = NULL;
 	solr_document_t *source_document = NULL;
 
-	copy_ctor_func_t p_copy_ctor = (copy_ctor_func_t) field_copy_constructor;
-
 	/* The destination SolrDocument instance */
 	zval *destination_document_zval = getThis();
 
@@ -1213,6 +1215,10 @@ PHP_METHOD(SolrDocument, merge)
 		RETURN_FALSE;
 	}
 
+	if (source_document == destination_document) {
+		RETURN_TRUE;
+	}
+
 	if (zend_hash_num_elements(source_document->fields) == 0)
 	{
 		php_error_docref(NULL, E_WARNING, "Source SolrDocument has no fields. Source");
@@ -1222,7 +1228,24 @@ PHP_METHOD(SolrDocument, merge)
 
 	/* TODO child documents */
 	/* Copy the fields in the source HashTable to the destination HashTable */
-	zend_hash_merge(destination_document->fields, source_document->fields, p_copy_ctor, (int) overwrite);
+	{
+		zend_string *key;
+		solr_field_list_t *src_list;
+
+		ZEND_HASH_FOREACH_STR_KEY_PTR(source_document->fields, key, src_list) {
+			solr_field_list_t *copy = src_list;
+
+			if (key == NULL) {
+				continue;
+			}
+			if (!overwrite && zend_hash_exists(destination_document->fields, key)) {
+				continue;
+			}
+
+			field_copy_constructor_ex(&copy);                              /* copy first */
+			zend_hash_update_ptr(destination_document->fields, key, copy); /* then old one is freed */
+		} ZEND_HASH_FOREACH_END();
+	}
 
 	/* Update the field count */
 	destination_document->field_count = (uint32_t) zend_hash_num_elements(destination_document->fields);

@@ -488,6 +488,19 @@ static void solr_encode_object(const xmlNode *node, solr_string_t *buffer, solr_
 
 static void solr_encode_document(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode);
 
+/* Solr XML integer: optional '-', then one or more digits. */
+static zend_bool solr_is_xml_integer(const solr_char_t *s);
+
+/* Solr XML double: [-+]digits[.digits][(e|E)[-+]digits], at least one digit. */
+static zend_bool solr_is_xml_double(const solr_char_t *s);
+
+/* Write "i:<text>;" for a valid integer, otherwise "N;". */
+static void solr_append_xml_integer(solr_string_t *buffer, const solr_char_t *text);
+
+/* Write "d:<text>;" for a valid double (NaN / Infinity / -Infinity as PHP spells them), otherwise "N;". */
+static void solr_append_xml_double(solr_string_t *buffer, const solr_char_t *text);
+
+
 static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode);
 
 static void solr_encode_document_field_simple(const xmlNode *fieldNode, xmlNode *field);
@@ -951,14 +964,82 @@ static void solr_encode_document_field_complex(const xmlNode *fieldNode, xmlNode
 }
 /* }}} */
 
+/* Solr XML integer: optional '-', then one or more digits. */
+static zend_bool solr_is_xml_integer(const solr_char_t *s)
+{
+	if (*s == '-') {
+		s++;
+	}
+	return *s != '\0' && s[strspn(s, "0123456789")] == '\0';
+}
+
+/* Solr XML double: [-+]digits[.digits][(e|E)[-+]digits], at least one digit. */
+static zend_bool solr_is_xml_double(const solr_char_t *s)
+{
+	size_t digits = 0;
+
+	if (*s == '-' || *s == '+') {
+		s++;
+	}
+	while (*s >= '0' && *s <= '9') { s++; digits++; }
+	if (*s == '.') {
+		s++;
+		while (*s >= '0' && *s <= '9') { s++; digits++; }
+	}
+	if (!digits) {
+		return 0;
+	}
+	if (*s == 'e' || *s == 'E') {
+		s++;
+		if (*s == '-' || *s == '+') {
+			s++;
+		}
+		if (!(*s >= '0' && *s <= '9')) {
+			return 0;
+		}
+		while (*s >= '0' && *s <= '9') { s++; }
+	}
+	return *s == '\0';
+}
+
+/* Write "i:<text>;" for a valid integer, otherwise "N;". */
+static void solr_append_xml_integer(solr_string_t *buffer, const solr_char_t *text)
+{
+	if (!solr_is_xml_integer(text)) {
+		solr_string_append_const(buffer, "N;");
+		return;
+	}
+	solr_string_append_const(buffer, "i:");
+	solr_string_appends(buffer, (solr_char_t *) text, solr_strlen(text));
+	solr_string_appendc(buffer, ';');
+}
+
+/* Write "d:<text>;" for a valid double (NaN / Infinity / -Infinity as PHP spells them), otherwise "N;". */
+static void solr_append_xml_double(solr_string_t *buffer, const solr_char_t *text)
+{
+	if (strcmp(text, "NaN") == 0) {
+		solr_string_append_const(buffer, "d:NAN;");
+	} else if (strcmp(text, "Infinity") == 0) {
+		solr_string_append_const(buffer, "d:INF;");
+	} else if (strcmp(text, "-Infinity") == 0) {
+		solr_string_append_const(buffer, "d:-INF;");
+	} else if (solr_is_xml_double(text)) {
+		solr_string_append_const(buffer, "d:");
+		solr_string_appends(buffer, (solr_char_t *) text, solr_strlen(text));
+		solr_string_appendc(buffer, ';');
+	} else {
+		solr_string_append_const(buffer, "N;");
+	}
+}
+
 /* {{{ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode) */
 static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_encoding_type_t enc_type, long int array_index, long int parse_mode)
 {
 	xmlAttr *properties = node->properties;
 
 	solr_char_t *object_name = (solr_char_t *) node->name;
-	solr_char_t *num_found   = NULL;
-	solr_char_t *start       = NULL;
+	solr_char_t *num_found   = (solr_char_t *) "0";
+	solr_char_t *start       = (solr_char_t *) "0";
     solr_char_t *max_score   = NULL;
 
 	solr_php_encode_func_t document_encoder_functions[] = {
@@ -1027,9 +1108,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	solr_string_appends(buffer, "numFound", sizeof("numFound")-1);
 	solr_string_append_const(buffer, "\";");
 
-	solr_string_append_const(buffer, "i:");
-	solr_string_appends(buffer, num_found, solr_strlen(num_found));
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, num_found);
 
 	/* Writing the start property */
 	solr_string_append_const(buffer, "s:");
@@ -1038,9 +1117,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	solr_string_appends(buffer, "start", sizeof("start")-1);
 	solr_string_append_const(buffer, "\";");
 
-	solr_string_append_const(buffer, "i:");
-	solr_string_appends(buffer, start, solr_strlen(start));
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, start);
 
 	/* writing max score property */
 	if (max_score)
@@ -1051,9 +1128,7 @@ static void solr_encode_result(const xmlNode *node, solr_string_t *buffer, solr_
 	    solr_string_appends(buffer, "maxScore", sizeof("maxScore")-1);
 	    solr_string_append_const(buffer, "\";");
 
-	    solr_string_append_const(buffer, "d:");
-	    solr_string_appends(buffer, max_score, solr_strlen(max_score));
-	    solr_string_appendc(buffer, ';');
+		solr_append_xml_double(buffer, max_score);
 	}
 
 	/* Writing the docs property */
@@ -1136,15 +1211,9 @@ static void solr_encode_int(const xmlNode *node, solr_string_t *buffer, solr_enc
 {
 	solr_char_t *data_value = (solr_char_t *) solr_xml_get_node_contents(node);
 
-	size_t data_value_len   = solr_strlen(data_value);
-
 	solr_write_variable_opener(node, buffer, enc_type, array_index);
 
-	solr_string_append_const(buffer, "i:");
-
-	solr_string_appends(buffer, data_value, data_value_len);
-
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_integer(buffer, data_value);
 }
 /* }}} */
 
@@ -1153,19 +1222,9 @@ static void solr_encode_float(const xmlNode *node, solr_string_t *buffer, solr_e
 {
 	solr_char_t *data_value = (solr_char_t *) solr_xml_get_node_contents(node);
 
-	size_t data_value_len   = solr_strlen(data_value);
-
 	solr_write_variable_opener(node, buffer, enc_type, array_index);
 
-	solr_string_append_const(buffer, "d:");
-
-	if (strcmp(data_value, "NaN" ) == 0) {
-	    data_value = (solr_char_t *)"NAN";
-	}
-
-	solr_string_appends(buffer, data_value, data_value_len);
-
-	solr_string_appendc(buffer, ';');
+	solr_append_xml_double(buffer, data_value);
 }
 /* }}} */
 
@@ -1371,7 +1430,7 @@ PHP_SOLR_API int solr_json_to_php_native(solr_string_t *buffer, const solr_char_
 
     if (json_error > 0)
     {
-        zval_dtor(&json_decode_ret_val);
+        zval_ptr_dtor_nogc(&json_decode_ret_val);
 
         php_error_docref(NULL, E_WARNING, "JSON error. JSON->PHP serialization error");
 
@@ -1386,7 +1445,7 @@ PHP_SOLR_API int solr_json_to_php_native(solr_string_t *buffer, const solr_char_
 
     json_decode_ret_val_type = Z_TYPE_P(json_decode_ret_val_ptr);
 
-    zval_dtor(&json_decode_ret_val);
+    zval_ptr_dtor_nogc(&json_decode_ret_val);
 
     solr_string_set(buffer, serialize_buffer.s->val, serialize_buffer.s->len);
 
@@ -1422,58 +1481,38 @@ PHP_SOLR_API long solr_get_json_last_error(void)
 
     json_error = Z_LVAL(json_last_error_ret_val);
 
-    zval_dtor(&json_last_error_ret_val);
+    zval_ptr_dtor_nogc(&json_last_error_ret_val);
 #ifdef PHP_7
-    zval_dtor(&json_last_error_function_name);
+    zval_ptr_dtor_nogc(&json_last_error_function_name);
 #endif
     return json_error;
 }
 
-static inline int solr_pcre_replace_into_buffer(solr_string_t *buffer, char * search, char *replace)
+static inline int solr_pcre_replace_into_buffer(solr_string_t *buffer, char *search, char *replace)
 {
     zend_string *result;
     int limit = -1;
-#if PHP_VERSION_ID >= 70300
-    size_t replace_count = -1;
-#else
-    int replace_count = -1;
-#endif
-    zend_string *regex_str = zend_string_init(search, strlen(search), 0);
+    size_t replace_count = 0;
+    int status = FAILURE;
+
+    zend_string *regex_str   = zend_string_init(search, strlen(search), 0);
     zend_string *subject_str = zend_string_init(buffer->str, buffer->len, 0);
-#if PHP_VERSION_ID >= 70200
     zend_string *replace_str = zend_string_init(replace, strlen(replace), 0);
-#else
-    zval replace_val;
-    ZVAL_STRING(&replace_val, replace);
-#endif
 
-    result = php_pcre_replace(
-            regex_str,
-            subject_str,
-            buffer->str,
-            buffer->len,
-#if PHP_VERSION_ID >= 70200
-            replace_str,
-#else
-            &replace_val,
-            0,
-#endif
-            limit,
-            &replace_count
-    );
+    result = php_pcre_replace(regex_str, subject_str, buffer->str, buffer->len,
+                              replace_str, limit, &replace_count);
 
-    solr_string_set_ex(buffer, (solr_char_t *)result->val, (size_t)result->len);
-/*    fprintf(stdout, "%s", buffer->str); */
-    efree(result);
-#if PHP_VERSION_ID >= 70200
+    if (result != NULL) {
+        solr_string_set_ex(buffer, (solr_char_t *)ZSTR_VAL(result), ZSTR_LEN(result));
+        zend_string_release(result);   /* not efree: on no match, result == subject_str */
+        status = SUCCESS;
+    }
+
     zend_string_release(replace_str);
-#else
-    zval_ptr_dtor(&replace_val);
-#endif
     zend_string_release(regex_str);
     zend_string_release(subject_str);
 
-    return SUCCESS;
+    return status;
 }
 
 /* serialized array to serialized object */
@@ -1606,6 +1645,36 @@ PHP_SOLR_API int solr_fetch_ustream_entry(zval *objptr, solr_ustream_t **stream_
         return FAILURE;
     }
     return SUCCESS;
+}
+
+/* Unserialize with only the extension's own result classes instantiable.
+ * Any other class becomes __PHP_Incomplete_Class, as with
+ * unserialize($s, ['allowed_classes' => [...]]). */
+PHP_SOLR_API int solr_unserialize_restricted(zval *rv, const unsigned char **p, const unsigned char *end, int allow)
+{
+	php_unserialize_data_t var_hash;
+	HashTable allowed, *prev;
+	int ok;
+
+	zend_hash_init(&allowed, 2, NULL, NULL, 0);           /* empty table = no classes allowed */
+	if (allow & SOLR_UNSERIALIZE_ALLOW_OBJECT) {
+		zend_hash_str_add_empty_element(&allowed, "solrobject", sizeof("solrobject") - 1);
+	}
+	if (allow & SOLR_UNSERIALIZE_ALLOW_DOCUMENT) {
+		zend_hash_str_add_empty_element(&allowed, "solrdocument", sizeof("solrdocument") - 1);
+	}
+
+	PHP_VAR_UNSERIALIZE_INIT(var_hash);
+	prev = php_var_unserialize_get_allowed_classes(var_hash);
+	php_var_unserialize_set_allowed_classes(var_hash, &allowed);
+
+	ok = php_var_unserialize(rv, p, end, &var_hash);
+
+	php_var_unserialize_set_allowed_classes(var_hash, prev);
+	PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
+	zend_hash_destroy(&allowed);
+
+	return ok;
 }
 
 /*

@@ -2,6 +2,8 @@
 Solr bug #61836 - Extending SolrDocument
 --SKIPIF--
 <?php require_once 'skip.if.server_not_configured.inc'; ?>
+--INI--
+fatal_error_backtraces=0
 --FILE--
 <?php
 class Model_SolrDocument extends SolrDocument

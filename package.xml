@@ -21,8 +21,6 @@ Its advanced HTTP client reuses the same connection across multiple requests and
 
 Please consult the documentation for more details on features. Included in the source code are phpdoc stubs that enable autocomplete of Solr classes and methods in IDE during development in userland.
 
-Please consider staring the package on github, and get a free release ;)
-
 https://github.com/php/pecl-search_engine-solr
 ]]>
   </description>
@@ -38,10 +36,10 @@ https://github.com/php/pecl-search_engine-solr
     <email>biggi@stefna.is</email>
     <active>yes</active>
   </lead>
-  <date>2026-04-13</date>
+  <date>2026-12-01</date>
   <version>
-    <release>2.9.3</release>
-    <api>2.9.3</api>
+    <release>2.10.0</release>
+    <api>2.10.0</api>
   </version>
   <stability>
     <release>stable</release>
@@ -52,9 +50,23 @@ https://github.com/php/pecl-search_engine-solr
   <!-- Notes for the latest release -->
   <notes>
 		<![CDATA[
-Fixes:
-- Fix windows CI build issue
+Recommended update for all users: includes important security and stability fixes.
 
+Features:
+- Support PHP 8.6
+
+Security & Hardening:
+- Restrict class instantiation when deserializing phps and XML responses and error bodies
+- Validate numeric values in XML response parsing before serialization
+- Safely format server-supplied messages when throwing SolrServerException
+- Enforce stricter runtime type validation across query, dismax, collapse, and extract APIs
+
+Stability & Bug Fixes:
+- Fix multiple memory safety issues and potential crashes in document merging, JSON/XML response parsing, parameter handling, and SolrObject access
+- Fix crashes when parsing malformed or non-Solr XML and JSON error responses
+- Fix memory leaks in XML/JSON error handling and internal document/helper routines
+- Prefer the error message over the stack trace when both are returned in XML server errors
+- Pass object and array arguments by value instead of by reference where mutation is not needed
 ]]>
   </notes>
 
@@ -334,6 +346,27 @@ Fixes:
           name="201.solrextractrequest_serialize.phpt" />
         <file role="test" name="202.solrdocument_new_serialize.phpt" />
         <file role="test" name="203.solrquery_strict_types.phpt" />
+        <file role="test" name="204.solrutils_empty_escapequerychars.phpt" />
+        <file role="test" name="205.solr_utils_digestJsonResponse_noregexmatch.phpt" />
+        <file role="test" name="206.solrextractrequest_createfromfile_validation.phpt" />
+        <file role="test" name="207.solrextractrequest_createfromstream_validation.phpt" />
+        <file role="test" name="208.solrextractrequest_uaf.phpt" />
+        <file role="test" name="209.solrinputdocument_merge_itself.phpt" />
+        <file role="test" name="210.solrdocument_clone_and_merge.phpt" />
+        <file role="test" name="211.solrdismaxquery_delimeter.phpt" />
+        <file role="test" name="212.solrcollapsefunction_setsize_invalid.phpt" />
+        <file role="test" name="213.solrdismaxquery_slop_invalid.phpt" />
+        <file role="test" name="214.solrutils_digestxmlresponse_value_not_text.phpt" />
+        <file role="test" name="215.solrutils_digestxmlresponse_no_numfound_start.phpt" />
+        <file role="test" name="216.solrobject_offsetget_nullderef.phpt" />
+        <file role="test" name="217.solrclient_sendupdatestream_validation.phpt" />
+        <file role="test" name="218.solrserverexception_message_format.phpt" />
+        <file role="test" name="219.solrresponse_phps_unserialize_classes.phpt" />
+        <file role="test" name="220.solrutils_digestxmlresponse_number_validation.phpt" />
+        <file role="test" name="221.solrclient_json_error_malformed.phpt" />
+        <file role="test" name="222.solrclient_xml_error_response.phpt" />
+        <file role="test" name="223.solrclient_phps_error_unserialize_classes.phpt" />
+        <file role="test" name="224.solrdocument_unserialize_child_classes.phpt" />
         <file role="test" name="bug_59511_error.phpt" />
         <file role="test" name="bug_61836_error.phpt" />
         <file role="test" name="bug_67394.phpt" />
@@ -352,6 +385,9 @@ Fixes:
           <file role="test" name="bug67394.json" />
           <file role="test" name="bug67394.xml" />
           <file role="test" name="extract_file.1.pdf" />
+          <file role="test" name="json_error_malformed_response.php" />
+          <file role="test" name="phps_error_object_response.php" />
+          <file role="test" name="phps_object_response.php" />
           <file role="test" name="response_xml.1.xml" />
           <file role="test" name="response_xml.2.xml" />
           <file role="test" name="response_xml.3.xml" />
@@ -359,6 +395,7 @@ Fixes:
           <file role="test" name="sample.html" />
           <file role="test" name="sample_1.xlsx" />
           <file role="test" name="solr-word.pdf" />
+          <file role="test" name="xml_error_response.php" />
         </dir> <!-- tests/files -->
         <dir name="docker">
           <file role="test" name="Dockerfile" />
@@ -420,7 +457,7 @@ Fixes:
     <required>
       <php>
         <min>7.4.0</min>
-        <max>8.5.99</max>
+        <max>8.6.99</max>
       </php>
       <pearinstaller>
         <min>1.4.0</min>
@@ -436,6 +473,40 @@ Fixes:
 
   <!-- Changes to the extension should be tracked here -->
   <changelog>
+    <release>
+      <version>
+        <release>2.10.0</release>
+        <api>2.10.0</api>
+      </version>
+      <stability>
+        <release>stable</release>
+        <api>stable</api>
+      </stability>
+      <date>2026-12-01</date>
+      <license uri="http://www.php.net/license">PHP License</license>
+      <notes>
+        <![CDATA[
+Recommended update for all users: includes important security and stability fixes.
+
+Features:
+- Support PHP 8.6
+
+Security & Hardening:
+- Restrict class instantiation when deserializing phps and XML responses and error bodies
+- Validate numeric values in XML response parsing before serialization
+- Safely format server-supplied messages when throwing SolrServerException
+- Enforce stricter runtime type validation across query, dismax, collapse, and extract APIs
+
+Stability & Bug Fixes:
+- Fix multiple memory safety issues and potential crashes in document merging, JSON/XML response parsing, parameter handling, and SolrObject access
+- Fix crashes when parsing malformed or non-Solr XML and JSON error responses
+- Fix memory leaks in XML/JSON error handling and internal document/helper routines
+- Prefer the error message over the stack trace when both are returned in XML server errors
+- Pass object and array arguments by value instead of by reference where mutation is not needed
+
+]]>
+      </notes>
+    </release>
     <release>
       <version>
         <release>2.9.3</release>

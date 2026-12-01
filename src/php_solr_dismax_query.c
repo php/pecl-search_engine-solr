@@ -438,11 +438,12 @@ PHP_METHOD(SolrDisMaxQuery, setPhraseSlop)
     }
 
     if (Z_TYPE_P(tmp) == IS_LONG) {
-	convert_to_string(tmp);
+		convert_to_string(tmp);
     }
 
     if (Z_TYPE_P(tmp) != IS_STRING) {
         solr_throw_exception(solr_ce_SolrIllegalArgumentException, "Argument 1 must be an int", SOLR_ERROR_4000, SOLR_FILE_LINE_FUNC);
+    	RETURN_NULL();
     }
 
     pvalue = Z_STRVAL_P(tmp);
@@ -477,11 +478,12 @@ PHP_METHOD(SolrDisMaxQuery, setQueryPhraseSlop)
     }
 
     if (Z_TYPE_P(tmp) == IS_LONG) {
-	convert_to_string(tmp);
+		convert_to_string(tmp);
     }
 
     if (Z_TYPE_P(tmp) != IS_STRING) {
         solr_throw_exception(solr_ce_SolrIllegalArgumentException, "Argument 1 must be an int", SOLR_ERROR_4000, SOLR_FILE_LINE_FUNC);
+    	RETURN_NULL();
     }
 
     pvalue = Z_STRVAL_P(tmp);
@@ -809,11 +811,12 @@ PHP_METHOD(SolrDisMaxQuery, setBigramPhraseSlop)
     }
 
     if (Z_TYPE_P(tmp) == IS_LONG) {
-	convert_to_string(tmp);
+		convert_to_string(tmp);
     }
 
     if (Z_TYPE_P(tmp) != IS_STRING) {
         solr_throw_exception(solr_ce_SolrIllegalArgumentException, "Argument 1 must be an int", SOLR_ERROR_4000, SOLR_FILE_LINE_FUNC);
+    	RETURN_NULL();
     }
 
     pvalue = Z_STRVAL_P(tmp);
@@ -931,11 +934,12 @@ PHP_METHOD(SolrDisMaxQuery, setTrigramPhraseSlop)
     }
 
     if (Z_TYPE_P(tmp) == IS_LONG) {
-	convert_to_string(tmp);
+		convert_to_string(tmp);
     }
 
     if (Z_TYPE_P(tmp) != IS_STRING) {
         solr_throw_exception(solr_ce_SolrIllegalArgumentException, "Argument 1 must be an int", SOLR_ERROR_4000, SOLR_FILE_LINE_FUNC);
+    	RETURN_NULL();
     }
 
     pvalue = Z_STRVAL_P(tmp);

@@ -484,7 +484,7 @@ PHP_SOLR_API solr_param_value_t* create_parameter_value_arg_list(solr_char_t *pv
     solr_string_appends(&(parameter_value->contents.arg_list.arg), avalue, avalue_length);
 
     if(delimiter_overriden){
-       parameter_value->contents.arg_list.delimiter_override = solr_strndup(delimiter_override, sizeof(delimiter_override));
+       parameter_value->contents.arg_list.delimiter_override = solr_strndup(delimiter_override, sizeof(*delimiter_override));
        parameter_value->contents.arg_list.delimiter_overriden = delimiter_overriden;
     }
 

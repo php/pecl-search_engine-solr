@@ -221,7 +221,6 @@ PHP_SOLR_API void solr_response_get_response_impl(
     if (Z_TYPE_P(success) == IS_TRUE && Z_STRLEN_P(raw_response))
     {
         solr_string_t buffer;
-        php_unserialize_data_t var_hash;
         const unsigned char *raw_resp;
         size_t raw_res_length;
         const unsigned char *str_end;
@@ -279,15 +278,13 @@ PHP_SOLR_API void solr_response_get_response_impl(
             zend_update_property_stringl(Z_OBJCE_P(objptr), OBJ_FOR_PROP(objptr), "http_digested_response", sizeof("http_digested_response")-1, buffer.str, buffer.len);
         }
 
-        memset(&var_hash, 0, sizeof(php_unserialize_data_t));
-
-        PHP_VAR_UNSERIALIZE_INIT(var_hash);
 
         raw_resp = (unsigned char *) buffer.str;
         raw_res_length = buffer.len;
         str_end = (unsigned char *) (raw_resp + raw_res_length);
 
-        if (!php_var_unserialize(return_value, &raw_resp, str_end, &var_hash))
+        if (!solr_unserialize_restricted(return_value, &raw_resp, str_end,
+        	SOLR_UNSERIALIZE_ALLOW_OBJECT | SOLR_UNSERIALIZE_ALLOW_DOCUMENT))
         {
             successful = 0;
 
@@ -295,8 +292,6 @@ PHP_SOLR_API void solr_response_get_response_impl(
 
             php_error_docref(NULL, E_WARNING, "Error unserializing raw response.");
         }
-
-        PHP_VAR_UNSERIALIZE_DESTROY(var_hash);
 
         solr_string_free(&buffer);
 

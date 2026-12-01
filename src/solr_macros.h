@@ -84,7 +84,7 @@
 		solrXmlNode->children && solrXmlNode->children->content )
 
 /* Checks if children is a valid struct */
-#define solr_xml_child_content_is_valid(solrXmlNode) (solrXmlNode && solrXmlNode->children)
+#define solr_xml_child_content_is_valid(solrXmlNode) (solrXmlNode && solrXmlNode->children && solrXmlNode->children->content)
 
 /* Checks to prevent segmentation fault. Ensures that children is a valid struct before attempting to get content */
 #define solr_xml_get_node_contents(solrXmlNode) (solr_xml_child_content_is_valid(solrXmlNode)? (solrXmlNode->children->content) : ((xmlChar *) ""))
@@ -169,7 +169,7 @@
 
 static inline solr_ustream_t *solr_get_ustream_object(zend_object *obj)
 {
-    return (solr_ustream_t *) ((char *) obj - XtOffsetOf(solr_ustream_t, std));
+    return (solr_ustream_t *) ((char *) obj - offsetof(solr_ustream_t, std));
 }
 
 #define Z_USTREAM_P(zv) solr_get_ustream_object(Z_OBJ_P(zv));

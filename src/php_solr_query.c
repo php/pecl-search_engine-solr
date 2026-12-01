@@ -1791,19 +1791,13 @@ PHP_METHOD(SolrQuery, collapse)
 {
     solr_char_t *param_name = (solr_char_t *) "fq";
     COMPAT_ARG_SIZE_T param_name_len = sizeof("fq")-1;
-    zval *collapse_func_obj, *obj_ref;
+    zval *collapse_func_obj;
     solr_function_t *collapse_func;
     solr_string_t *buffer = NULL;
-    zend_string *field_str = zend_string_init("field", sizeof("field"), SOLR_FUNCTIONS_PERSISTENT);
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "z", &obj_ref) == FAILURE) {
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "O", &collapse_func_obj, solr_ce_SolrCollapseFunction) == FAILURE) {
         RETURN_NULL();
-    }
-
-    if (Z_TYPE_P(obj_ref) == IS_REFERENCE) {
-        collapse_func_obj = Z_REFVAL_P(obj_ref);
-    } else {
-        collapse_func_obj = obj_ref;
     }
 
     if(solr_fetch_function_entry(collapse_func_obj, &collapse_func) == FAILURE) {
@@ -1811,9 +1805,13 @@ PHP_METHOD(SolrQuery, collapse)
         RETURN_NULL();
     }
 
+    zend_string *field_str = zend_string_init("field", sizeof("field"), SOLR_FUNCTIONS_PERSISTENT);
+
     /* validate */
     if (!zend_hash_exists(collapse_func->params, field_str)) {
+		zend_string_release(field_str);
         solr_throw_exception_ex(solr_ce_SolrMissingMandatoryParameterException,SOLR_ERROR_4100, SOLR_FILE_LINE_FUNC, SOLR_ERROR_4100_MSG, "field");
+		RETURN_NULL();
     }
 
     buffer = (solr_string_t *)pemalloc(sizeof(solr_string_t), SOLR_STRING_PERSISTENT);
