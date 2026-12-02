@@ -384,7 +384,7 @@ Stability & Bug Fixes:
         <dir name="files">
           <file role="test" name="bug67394.json" />
           <file role="test" name="bug67394.xml" />
-          <file role="test" name="extract_file.1.pdf" />
+          <file role="test" name="test_pdf_for_tika.pdf" />
           <file role="test" name="json_error_malformed_response.php" />
           <file role="test" name="phps_error_object_response.php" />
           <file role="test" name="phps_object_response.php" />
