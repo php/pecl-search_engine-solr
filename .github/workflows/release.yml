@@ -1,6 +1,9 @@
 name: Release PECL tarball
 
 on:
+  pull_request:
+    branches:
+      - "master"
   release:
     types: [published]
   workflow_dispatch:
@@ -34,6 +37,7 @@ jobs:
         run: pecl package package.xml
 
       - name: Upload PECL tarball to release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" solr-*.tgz --clobber
