@@ -8,7 +8,7 @@ define('EXAMPLE_RESPONSE_XML_1', ROOT_DIRECTORY . '/files/response_xml.1.xml');
 define('EXAMPLE_RESPONSE_XML_2', ROOT_DIRECTORY . '/files/response_xml.2.xml');
 define('EXAMPLE_RESPONSE_XML_3', ROOT_DIRECTORY . '/files/response_xml.3.xml');
 define('EXAMPLE_RESPONSE_XML_4', ROOT_DIRECTORY . '/files/response_xml.4.xml');
-define('EXTRACT_FILE_1', ROOT_DIRECTORY . '/files/extract_file.1.pdf');
+define('EXTRACT_FILE_1', ROOT_DIRECTORY . '/files/test_pdf_for_tika.pdf');
 
 /* Whether or not to run in secure mode */
 define('SOLR_SECURE', false);

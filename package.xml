@@ -36,10 +36,10 @@ https://github.com/php/pecl-search_engine-solr
     <email>biggi@stefna.is</email>
     <active>yes</active>
   </lead>
-  <date>2026-12-01</date>
+  <date>2026-12-02</date>
   <version>
-    <release>2.10.0</release>
-    <api>2.10.0</api>
+    <release>2.10.1</release>
+    <api>2.10.1</api>
   </version>
   <stability>
     <release>stable</release>
@@ -50,23 +50,11 @@ https://github.com/php/pecl-search_engine-solr
   <!-- Notes for the latest release -->
   <notes>
 		<![CDATA[
-Recommended update for all users: includes important security and stability fixes.
+Fixes:
+- Replace test PDF fixture with unclear licensing (#103)
 
-Features:
-- Support PHP 8.6
-
-Security & Hardening:
-- Restrict class instantiation when deserializing phps and XML responses and error bodies
-- Validate numeric values in XML response parsing before serialization
-- Safely format server-supplied messages when throwing SolrServerException
-- Enforce stricter runtime type validation across query, dismax, collapse, and extract APIs
-
-Stability & Bug Fixes:
-- Fix multiple memory safety issues and potential crashes in document merging, JSON/XML response parsing, parameter handling, and SolrObject access
-- Fix crashes when parsing malformed or non-Solr XML and JSON error responses
-- Fix memory leaks in XML/JSON error handling and internal document/helper routines
-- Prefer the error message over the stack trace when both are returned in XML server errors
-- Pass object and array arguments by value instead of by reference where mutation is not needed
+Internals:
+- Publish immutable PECL source tarball on GitHub releases (#104)
 ]]>
   </notes>
 
@@ -384,7 +372,7 @@ Stability & Bug Fixes:
         <dir name="files">
           <file role="test" name="bug67394.json" />
           <file role="test" name="bug67394.xml" />
-          <file role="test" name="extract_file.1.pdf" />
+          <file role="test" name="test_pdf_for_tika.pdf" />
           <file role="test" name="json_error_malformed_response.php" />
           <file role="test" name="phps_error_object_response.php" />
           <file role="test" name="phps_object_response.php" />
@@ -473,6 +461,28 @@ Stability & Bug Fixes:
 
   <!-- Changes to the extension should be tracked here -->
   <changelog>
+    <release>
+      <version>
+        <release>2.10.1</release>
+        <api>2.10.1</api>
+      </version>
+      <stability>
+        <release>stable</release>
+        <api>stable</api>
+      </stability>
+      <date>2026-12-02</date>
+      <license uri="http://www.php.net/license">PHP License</license>
+      <notes>
+        <![CDATA[
+Fixes:
+- Replace test PDF fixture with unclear licensing (#103)
+
+Internals:
+- Publish immutable PECL source tarball on GitHub releases (#104)
+
+]]>
+      </notes>
+    </release>
     <release>
       <version>
         <release>2.10.0</release>
